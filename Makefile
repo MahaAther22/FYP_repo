@@ -4,7 +4,7 @@ OUT_DIR := out
 SOURCES := $(wildcard $(SRC_DIR)/*.md)
 OUTPUTS := $(patsubst $(SRC_DIR)/%.md,$(OUT_DIR)/%.html,$(SOURCES))
 
-.PHONY: all check deps build lint test coverage package clean ci
+.PHONY: all check deps build lint test coverage package serve clean ci update
 
 all: test
 
@@ -20,7 +20,8 @@ deps: node_modules ## install exactly what the lock file says
 $(OUT_DIR)/%.html: $(SRC_DIR)/%.md package-lock.json | $(OUT_DIR) node_modules
 	@echo " BUILD $< -> $@"
 	@npm run --silent build -- $< $@
-
+serve: build ## run the site as a service (settings from the environment)
+	node tools/server.js
 check:
 	@if [ ! -d "$(SRC_DIR)" ] || [ -z "$(SOURCES)" ]; then \
 		echo "ERROR: no .md files found in $(SRC_DIR)" >&2; exit 1; \
