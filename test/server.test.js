@@ -1,19 +1,18 @@
-// test/server.test.js
+// test/server.test.js — starts the real server and talks HTTP to it.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
-const { once } = require('node:events');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { once } = require('events');
 const { start, shutdown } = require('../tools/server');
 
-let server;
-let base;
+let server, base;
 
 before(async () => {
   const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
   fs.writeFileSync(path.join(siteDir, 'hello.html'), '<h1>Hello</h1>');
-
+  // port 0: the operating system picks any free port
   server = start({ port: 0, siteDir, appEnv: 'test' });
   await once(server, 'listening');
   base = `http://localhost:${server.address().port}`;

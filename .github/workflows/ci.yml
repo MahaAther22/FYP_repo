@@ -45,7 +45,7 @@ jobs:
 
       - name: Run tests and coverage
         run: make coverage
- 
+        
       - name: smoke test
         run: |
           PORT=8080 APP_ENV=ci node tools/server.js &

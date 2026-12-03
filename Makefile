@@ -4,7 +4,7 @@ OUT_DIR := out
 SOURCES := $(wildcard $(SRC_DIR)/*.md)
 OUTPUTS := $(patsubst $(SRC_DIR)/%.md,$(OUT_DIR)/%.html,$(SOURCES))
 
-.PHONY: all check deps build lint test coverage package serve clean ci update
+.PHONY: all check deps build lint test coverage package clean ci serve
 
 all: test
 
@@ -49,3 +49,7 @@ clean: ## remove all generated files
 	rm -rf $(OUT_DIR) coverage *.tgz
 
 ci: clean deps check lint test package ## everything, in pipeline order
+
+
+serve: build ## run the site as a service (settings from the environment)
+	node tools/server.js
