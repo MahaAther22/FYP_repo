@@ -51,5 +51,3 @@ clean: ## remove all generated files
 ci: clean deps check lint test package ## everything, in pipeline order
 
 
-serve: build ## run the site as a service (settings from the environment)
-	node tools/server.js
