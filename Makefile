@@ -20,7 +20,8 @@ deps: node_modules ## install exactly what the lock file says
 $(OUT_DIR)/%.html: $(SRC_DIR)/%.md package-lock.json | $(OUT_DIR) node_modules
 	@echo " BUILD $< -> $@"
 	@npm run --silent build -- $< $@
-
+serve: build ## run the site as a service (settings from the environment)
+	node tools/server.js
 check:
 	@if [ ! -d "$(SRC_DIR)" ] || [ -z "$(SOURCES)" ]; then \
 		echo "ERROR: no .md files found in $(SRC_DIR)" >&2; exit 1; \
