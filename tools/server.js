@@ -88,30 +88,48 @@ function shutdown(server, signal, counter) {
   });
 }
 
-module.exports = { createServer, start, shutdown };
+function main(options = {}) {
+  const {
+    createPool = (connectionString) => {
+      const { Pool } = require('pg');
+      return new Pool({ connectionString });
+    },
+    registerSignal = process.on.bind(process),
+    logError = console.error,
+    exit = process.exit,
+  } = options;
 
-if (require.main === module) {
   let config;
-  try {
-    config = loadConfig();
-  } catch (err) {
-    console.error(err.message);
-    process.exit(1);
+  if (options.config) {
+    config = options.config;
+  } else {
+    try {
+      config = loadConfig();
+    } catch (err) {
+      logError(err.message);
+      exit(1);
+      return Promise.resolve(null);
+    }
   }
 
   let counter = null;
   if (config.dbUrl) {
-    const { Pool } = require('pg');
-    counter = visitCounter(new Pool({ connectionString: config.dbUrl }));
+    counter = visitCounter(createPool(config.dbUrl));
   }
 
-  Promise.resolve(counter && counter.init()).then(() => {
+  return Promise.resolve(counter && counter.init()).then(() => {
     const server = start(config, counter);
-    process.on('SIGTERM', () => shutdown(server, 'SIGTERM', counter));
-    process.on('SIGINT', () => shutdown(server, 'SIGINT', counter));
+    registerSignal('SIGTERM', () => shutdown(server, 'SIGTERM', counter));
+    registerSignal('SIGINT', () => shutdown(server, 'SIGINT', counter));
+    return server;
   }, (err) => {
     const why = err.errors ? err.errors.map((e) => e.message).join(', ') : err.message;
-    console.error(`cannot reach the database: ${why}`);
-    process.exit(1);
+    logError(`cannot reach the database: ${why}`);
+    exit(1);
+    return null;
   });
 }
+
+module.exports = { createServer, start, shutdown, main };
+
+if (require.main === module) main();
