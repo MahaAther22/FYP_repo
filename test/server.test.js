@@ -9,6 +9,23 @@ const { start, shutdown } = require('../tools/server');
 
 let server, base;
 
+async function requestWithCounter(counter, pathname) {
+  const localServer = start({
+    port: 0,
+    siteDir: os.tmpdir(),
+    appEnv: 'test',
+  }, counter);
+  await once(localServer, 'listening');
+  const closed = once(localServer, 'close');
+
+  try {
+    return await fetch(`http://localhost:${localServer.address().port}${pathname}`);
+  } finally {
+    shutdown(localServer, 'test', counter);
+    await closed;
+  }
+}
+
 before(async () => {
   const siteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'site-'));
   fs.writeFileSync(path.join(siteDir, 'hello.html'), '<h1>Hello</h1>');
@@ -51,4 +68,33 @@ test('a missing page is a 404', async () => {
 test('only .html files are served', async () => {
   const res = await fetch(`${base}/package.json`);
   assert.strictEqual(res.status, 404);
+});
+
+test('/visits reports when no database is configured', async () => {
+  const res = await requestWithCounter(null, '/visits');
+  assert.strictEqual(res.status, 503);
+  assert.deepStrictEqual(await res.json(), { error: 'no database configured' });
+});
+
+test('/visits returns the incremented count', async () => {
+  const counter = {
+    hit: async () => 7,
+    end: async () => {},
+  };
+  const res = await requestWithCounter(counter, '/visits');
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(await res.json(), {
+    visits: 7,
+    served_by: os.hostname(),
+  });
+});
+
+test('/visits handles database failures', async () => {
+  const counter = {
+    hit: async () => { throw new Error('database connection failed'); },
+    end: async () => {},
+  };
+  const res = await requestWithCounter(counter, '/visits');
+  assert.strictEqual(res.status, 500);
+  assert.deepStrictEqual(await res.json(), { error: 'database unavailable' });
 });
