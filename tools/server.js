@@ -132,4 +132,9 @@ function main(options = {}) {
 
 module.exports = { createServer, start, shutdown, main };
 
-if (require.main === module) main();
+if (require.main === module) {
+  main().catch((err) => {
+    console.error('Server startup failed:', err);
+    process.exitCode = 1;
+  });
+}
