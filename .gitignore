@@ -4,3 +4,4 @@ coverage/
 *.tgz
 *.Identifier
 coverage/
+.env
