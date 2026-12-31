@@ -172,11 +172,15 @@ if (require.main === module) {
   if (config.dbUrl) {
     const { Pool } = require("pg");
 
-    counter = visitCounter(
-      new Pool({
-        connectionString: config.dbUrl,
-      }),
-    );
+    const pool = new Pool({ connectionString: config.dbUrl });
+
+    // Without this handler, losing an idle connection crashes the process.
+    pool.on('error', (err) => log({
+      msg: 'database connection lost',
+      error: err.message
+    }));
+
+    counter = visitCounter(pool);
   }
 
   // Fail fast: no database at start-up means exit 1,
