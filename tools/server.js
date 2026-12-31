@@ -184,7 +184,6 @@ if (require.main === module) {
         error: err.message,
       }),
     );
-
     counter = visitCounter(pool);
   }
 
