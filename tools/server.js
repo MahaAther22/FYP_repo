@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin / env node
 // tools/server.js — serves the built pages over HTTP, the twelve-factor way:
 //   III config from the environment        VII binds the port it is given
 //   VI   keeps nothing between requests    IX   starts fast, stops cleanly
@@ -172,11 +172,20 @@ if (require.main === module) {
   if (config.dbUrl) {
     const { Pool } = require("pg");
 
-    counter = visitCounter(
-      new Pool({
-        connectionString: config.dbUrl,
+    const pool = new Pool({
+      connectionString: config.dbUrl,
+    });
+
+    // Handle unexpected database connection loss.
+    // The pool can reconnect on the next query.
+    pool.on("error", (err) =>
+      log({
+        msg: "database connection lost",
+        error: err.message,
       }),
     );
+
+    counter = visitCounter(pool);
   }
 
   // Fail fast: no database at start-up means exit 1,
