@@ -1,4 +1,4 @@
-#!/usr/bin / env node
+#!/usr/bin/env node
 // tools/server.js — serves the built pages over HTTP, the twelve-factor way:
 //   III config from the environment        VII binds the port it is given
 //   VI   keeps nothing between requests    IX   starts fast, stops cleanly
@@ -20,6 +20,11 @@ function log(fields) {
       ...fields,
     }),
   );
+}
+
+// Escape environment-provided text before displaying it as HTML.
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 }
 
 function createServer(config, counter) {
@@ -84,7 +89,11 @@ function createServer(config, counter) {
 
         const links = pages.map((p) => `<p><a href="/${p}">${p}</a></p>`);
 
-        sendHtml(res, links.join("\n"));
+        const banner = config.banner
+          ? `<p><strong>${escapeHtml(config.banner)}</strong></p>\n`
+          : "";
+
+        sendHtml(res, banner + links.join("\n"));
       });
 
       return;

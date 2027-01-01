@@ -1,3 +1,4 @@
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadConfig } = require("../tools/config");
@@ -8,6 +9,7 @@ test("defaults when nothing is set", () => {
     siteDir: "out",
     appEnv: "development",
     dbUrl: null,
+    banner: "",
   });
 });
 
@@ -18,12 +20,14 @@ test("the environment overrides the defaults", () => {
       SITE_DIR: "public",
       APP_ENV: "qa",
       DB_URL: "postgres://localhost/test",
+      BANNER: "Hello",
     }),
     {
       port: 8080,
       siteDir: "public",
       appEnv: "qa",
       dbUrl: "postgres://localhost/test",
+      banner: "Hello",
     },
   );
 });
@@ -34,3 +38,4 @@ test("a bad PORT stops the service before it starts", () => {
     /PORT must be a whole number/,
   );
 });
+
