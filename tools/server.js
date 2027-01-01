@@ -22,6 +22,11 @@ function log(fields) {
   );
 }
 
+// Escape environment-provided text before displaying it as HTML.
+function escapeHtml(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+}
+
 function createServer(config, counter) {
   return http.createServer((req, res) => {
     const started = Date.now();
@@ -84,7 +89,11 @@ function createServer(config, counter) {
 
         const links = pages.map((p) => `<p><a href="/${p}">${p}</a></p>`);
 
-        sendHtml(res, links.join("\n"));
+        const banner = config.banner
+          ? `<p><strong>${escapeHtml(config.banner)}</strong></p>\n`
+          : "";
+
+        sendHtml(res, banner + links.join("\n"));
       });
 
       return;
@@ -172,11 +181,20 @@ if (require.main === module) {
   if (config.dbUrl) {
     const { Pool } = require("pg");
 
-    counter = visitCounter(
-      new Pool({
-        connectionString: config.dbUrl,
+    const pool = new Pool({
+      connectionString: config.dbUrl,
+    });
+
+    // Handle unexpected database connection loss.
+    // The pool can reconnect on the next query.
+    pool.on("error", (err) =>
+      log({
+        msg: "database connection lost",
+        error: err.message,
       }),
     );
+
+    counter = visitCounter(pool);
   }
 
   // Fail fast: no database at start-up means exit 1,
